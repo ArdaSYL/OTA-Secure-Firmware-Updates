@@ -1,0 +1,44 @@
+{
+  "_device": {
+    "id": "dev01",
+    "model": "esp32s3-sensor",
+    "running_version": 2
+  },
+  "_public_key": "test_signing_pub.pem",
+  "manifest_valid.json": {
+    "result": "accept"
+  },
+  "manifest_bad_sig.json": {
+    "result": "reject",
+    "reason": "bad_signature"
+  },
+  "manifest_tampered_field.json": {
+    "result": "reject",
+    "reason": "bad_signature"
+  },
+  "manifest_wrong_model.json": {
+    "result": "reject",
+    "reason": "bad_model"
+  },
+  "manifest_wrong_target.json": {
+    "result": "reject",
+    "reason": "wrong_target"
+  },
+  "manifest_downgrade.json": {
+    "result": "reject",
+    "reason": "downgrade"
+  },
+  "firmware.bin": {
+    "manifest": "manifest_valid.json",
+    "result": "accept"
+  },
+  "firmware_tampered.bin": {
+    "manifest": "manifest_valid.json",
+    "result": "reject",
+    "reason": "hash_mismatch"
+  },
+  "signing_string_valid.txt": {
+    "manifest": "manifest_valid.json",
+    "result": "signing_string"
+  }
+}

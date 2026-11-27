@@ -1,0 +1,45 @@
+# OpenSSL config for the project CA. Used by the scripts in pki/.
+# All paths are relative to pki/out/ (the scripts cd there first).
+
+[ ca ]
+default_ca = ota_ca
+
+[ ota_ca ]
+dir              = .
+database         = $dir/ca-db/index.txt
+serial           = $dir/ca-db/serial
+crlnumber        = $dir/ca-db/crlnumber
+new_certs_dir    = $dir/ca-db/newcerts
+certificate      = $dir/ca.crt
+private_key      = $dir/ca.key
+default_md       = sha256
+default_days     = 730
+# The CRL is regenerated on every revoke; keep it valid as long as the CA
+# so the broker never rejects clients because of an expired CRL.
+default_crl_days = 3650
+policy           = policy_cn_only
+unique_subject   = no
+copy_extensions  = none
+email_in_dn      = no
+
+[ policy_cn_only ]
+commonName = supplied
+
+# Used only by "openssl req"; the subject is always given with -subj.
+[ req ]
+distinguished_name = req_dn
+
+[ req_dn ]
+
+[ v3_ca ]
+basicConstraints       = critical, CA:true
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+
+[ client_ext ]
+basicConstraints       = critical, CA:false
+keyUsage               = critical, digitalSignature
+extendedKeyUsage       = clientAuth
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid

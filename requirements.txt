@@ -1,0 +1,10 @@
+cryptography
+paho-mqtt>=2.0
+fastapi
+uvicorn[standard]
+httpx
+jinja2
+python-multipart
+pytest
+matplotlib
+pandas

@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "update_id": "3f2b8c1e-7a4d-4e9b-9c2a-5d6e7f8a9b0c",
+  "device_model": "esp32s3-sensor",
+  "target": "dev01",
+  "version": 3,
+  "url": "https://192.168.137.1:8443/fw/esp32s3-sensor-3.bin",
+  "size": 4096,
+  "sha256": "d67c656e01756650d77717b0839985a056ec28ffe174601d690fc407a2ceffca",
+  "sig": "MEUCIQCBYXC5GtYsUYveqPCUvz/tYYYZ3zkOgjOIOMc7O5EgwQIgCJnDcWYD01AE/S1d3BWDGhueGC62cOyLYDpwKGBu8oc="
+}

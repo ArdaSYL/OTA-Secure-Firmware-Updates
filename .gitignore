@@ -1,0 +1,21 @@
+# Secrets and generated keys - never commit these
+pki/out/
+firmware/certs/
+*.key
+*.pem
+# ...except the TEST-ONLY vectors, which are public on purpose
+!docs/test-vectors/**
+
+# Runtime data and results
+server/data/
+broker/data/
+results/
+
+# Local settings written by tools/write_env.sh (UID/GID for docker compose)
+.env
+
+# Build / tooling
+.pio/
+__pycache__/
+.pytest_cache/
+.venv/

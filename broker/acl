@@ -1,0 +1,11 @@
+# Mosquitto ACL. The username is the client cert CN (use_identity_as_username).
+# Anything not listed here is denied.
+
+# The service (update server, dashboard, tests) may read and write all device topics.
+user svc
+topic readwrite devices/#
+
+# Every device (%u = its own CN) may only use its own topics.
+pattern write devices/%u/telemetry
+pattern write devices/%u/status
+pattern read devices/%u/ota

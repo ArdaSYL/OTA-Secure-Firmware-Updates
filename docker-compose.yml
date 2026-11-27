@@ -1,0 +1,15 @@
+services:
+  broker:
+    image: eclipse-mosquitto:2
+    # Run as our own user so the broker can read the mode-600 keys in pki/out.
+    # UID/GID come from .env, written by tools/write_env.sh.
+    user: "${UID:?run tools/write_env.sh first}:${GID:?run tools/write_env.sh first}"
+    ports:
+      - "8883:8883"
+    volumes:
+      - ./broker:/mosquitto/config:ro
+      - ./pki/out:/mosquitto/certs:ro
+      # Persistence (retained messages). A host folder owned by our user, so
+      # the non-root broker can write to it. Logs go to stdout, not to a file.
+      - ./broker/data:/mosquitto/data
+    restart: unless-stopped
