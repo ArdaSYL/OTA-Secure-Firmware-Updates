@@ -1,0 +1,78 @@
+# "Secure OTA" menu (pio run -e <env> -t menuconfig). Values end up as CONFIG_OTA_* in sdkconfig.h.
+#
+# Secrets (Wi-Fi password) and per-build values (FW_VERSION for release builds) do NOT
+# go here: tools/build_overrides.py takes them from env vars or firmware/secrets.ini
+# and they win over these defaults. See firmware/README.md.
+
+menu "Secure OTA"
+
+    config OTA_DEVICE_ID
+        string "Device id (certificate CN)"
+        default "dev01"
+        help
+            Must match ^[a-z0-9]{3,16}$ (docs/contract.md section 3) and the CN
+            of the device certificate embedded in M2.
+
+    config OTA_FW_VERSION
+        int "Firmware version (FW_VERSION)"
+        range 0 2147483647
+        default 1
+        help
+            Single increasing integer (contract section 10). Release builds set it
+            from the command line: OTA_FW_VERSION=3 pio run -e qemu
+
+    config OTA_DEVICE_MODEL
+        string "Device model"
+        default "esp32s3-sensor"
+
+    choice OTA_NET
+        prompt "Network"
+        default OTA_NET_WIFI
+
+        config OTA_NET_WIFI
+            bool "Wi-Fi station (real board)"
+
+        config OTA_NET_OPENETH
+            bool "Emulated Ethernet, open_eth (QEMU only)"
+            select ETH_USE_OPENETH
+            help
+                OpenCores Ethernet MAC emulated by Espressif QEMU. Does not exist on a real chip.
+    endchoice
+
+    config OTA_BROKER_HOST
+        string "MQTT broker host"
+        default "10.0.2.2" if OTA_NET_OPENETH
+        default "192.168.137.1"
+        help
+            10.0.2.2 is the host as seen from a QEMU guest; 192.168.137.1 is the
+            laptop on its Windows hotspot. Must be in the server certificate's SAN.
+
+    config OTA_BROKER_PORT
+        int "MQTT broker port"
+        range 1 65535
+        default 8883
+
+    config OTA_WIFI_SSID
+        string "Wi-Fi SSID (prefer firmware/secrets.ini)"
+        depends on OTA_NET_WIFI
+        default ""
+
+    config OTA_WIFI_PASS
+        string "Wi-Fi password (prefer firmware/secrets.ini)"
+        depends on OTA_NET_WIFI
+        default ""
+
+    config OTA_NET_TIMEOUT_S
+        int "Seconds to wait for an IP address before retrying"
+        range 5 300
+        default 30
+
+    config OTA_SENSOR_SIMULATED
+        bool "Simulated temperature sensor"
+        default y if OTA_NET_OPENETH
+        default n
+        help
+            QEMU does not emulate the temperature sensor; the simulated sensor
+            returns 22.0 C plus a small variation.
+
+endmenu

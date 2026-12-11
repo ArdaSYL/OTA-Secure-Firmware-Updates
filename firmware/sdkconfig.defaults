@@ -1,0 +1,23 @@
+# ESP-IDF settings shared by both environments (esp32s3 board and qemu).
+# Per-environment settings: sdkconfig.defaults.board and sdkconfig.defaults.qemu.
+# Never commit a full sdkconfig: PlatformIO generates sdkconfig.<env> from these.
+
+# 16 MB flash with our own partition table: factory + ota_0 + ota_1 (2 MB each)
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# A new image boots as "pending verify"; if it is not marked valid (M3 self-test),
+# the bootloader goes back to the previous slot on the next reset.
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# mbedTLS: ECDSA P-256 for the manifest signature check (M3)
+CONFIG_MBEDTLS_ECDSA_C=y
+CONFIG_MBEDTLS_ECP_C=y
+CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y
+
+# Logging
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+
+# Room for TLS later (M2/M3) in the main task
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192

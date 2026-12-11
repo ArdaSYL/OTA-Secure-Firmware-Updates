@@ -1,6 +1,8 @@
 # Secrets and generated keys - never commit these
 pki/out/
 firmware/certs/
+firmware/secrets.ini
+firmware/components/devinfo/generated/
 *.key
 *.pem
 # ...except the TEST-ONLY vectors, which are public on purpose
@@ -8,6 +10,7 @@ firmware/certs/
 
 # Runtime data and results
 server/data/
+simulator/state/
 broker/data/
 results/
 
@@ -16,6 +19,12 @@ results/
 
 # Build / tooling
 .pio/
+# PlatformIO writes the full config per environment; only sdkconfig.defaults* are sources
+firmware/sdkconfig.esp32s3
+firmware/sdkconfig.qemu
+firmware/sdkconfig.old
+firmware/build/
+firmware/dist/
 __pycache__/
 .pytest_cache/
 .venv/

@@ -6,9 +6,15 @@ One process (`python -m server`) runs three things:
 |------|------|------------|---------|
 | MQTT registry | `mqtt_registry.py` | connects to `MQTT_HOST:8883` as `svc` | subscribes `devices/+/status` and `devices/+/telemetry`, stores them in SQLite, publishes manifests |
 | Firmware download | `fw_app.py` | `0.0.0.0:8443`, HTTPS | `GET /fw/<file>` from `DATA_DIR/fw/` |
-| Admin API | `admin_app.py` | `127.0.0.1:8000`, HTTP | releases, pushes, devices, events. `GET /` is left for the dashboard (M7) |
+| Admin API | `admin_app.py` | `127.0.0.1:8000`, HTTP | releases, pushes, devices, events |
+| Dashboard (M7) | `dashboard.py`, `web/` | same app, `GET /`, `/devices/{id}`, `/releases`, `/events` | HTML pages that poll the admin API every 2 s; never talks to MQTT |
 
 Other files: `config.py` (env vars), `db.py` (SQLite), `cli.py` (command line client), `tests/`.
+
+Dashboard notes: templates in `web/templates/` (Jinja2, auto-escaped), plain JS + CSS in
+`web/static/`, Chart.js 4.6.3 vendored in `web/static/vendor/` (MIT, works offline). Device
+data is treated as hostile: JS writes only `textContent`, there are no inline scripts or
+handlers, and pages send a `Content-Security-Policy` that allows only our own scripts.
 
 ## Run
 
@@ -46,10 +52,13 @@ python -m server.cli events --device dev01 --limit 20
 | `POST /api/releases` | multipart: `file`, `version` (int), `note` | 201 release row. Stored as `fw/v<version>.bin`. **409** if `version` <= latest, 422 if empty |
 | `GET /api/releases` | | all releases, oldest first |
 | `POST /api/push` | JSON `{"version": 3, "target": "dev01"}` | builds, signs and publishes the manifest to `devices/<target>/ota` (QoS 1, not retained); 404 unknown version, 422 bad target, 503 broker down |
-| `GET /api/devices` | | every device seen: `id, fw_version, state, reason, update_id, last_seen, online` |
+| `GET /api/devices` | | every device seen: `id, fw_version, state, reason, update_id, last_seen, online, last_temp_c` |
 | `GET /api/devices/{id}` | | one device (404 if unknown) |
 | `GET /api/devices/{id}/telemetry` | `?limit=100` | newest first |
-| `GET /api/events` | `?device_id=&update_id=&limit=1000` | status log, newest first; `metrics` already parsed |
+| `GET /api/events` | `?device_id=&update_id=&state=&limit=1000` | status log, newest first; `metrics` already parsed |
+| `GET /api/events.csv` | same filters | the log as CSV for the report: `ts, time_utc, device_id, update_id, state, reason, verify_ms, download_ms, total_ms, bytes` |
+| `GET /api/pushes` | `?device_id=&limit=200` | published manifests, newest first (`update_id, ts, device_id, version`); with `device_id` also pushes to `"*"` |
+| `GET /api/health` | | `{"server": "ok", "mqtt_connected": true/false, "devices", "online", "releases", "pushes", "events"}` |
 
 Push response: `{"update_id", "target", "topics", "signed", "replay", "manifest"}`.
 `target: "*"` sends one manifest (with `"target": "*"`) to every device in the registry.

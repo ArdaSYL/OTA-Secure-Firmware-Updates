@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · Secure OTA</title>
+  <link rel="stylesheet" href="/static/app.css?v={{ v }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Secure OTA</a>
+    <nav>
+      <a href="/" {% if nav == "devices" %}class="active"{% endif %}>Devices</a>
+      <a href="/releases" {% if nav == "releases" %}class="active"{% endif %}>Releases</a>
+      <a href="/events" {% if nav == "events" %}class="active"{% endif %}>Events</a>
+    </nav>
+    <div class="health" id="health" title="Server and MQTT broker status">
+      <span class="dot grey" id="health-dot"></span>
+      <span id="health-text">checking…</span>
+    </div>
+  </header>
+  <main>
+    {% block main %}{% endblock %}
+  </main>
+  <script src="/static/common.js?v={{ v }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
