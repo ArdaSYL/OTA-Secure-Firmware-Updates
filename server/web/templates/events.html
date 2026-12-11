@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Events{% endblock %}
+{% block main %}
+<h1>Event log</h1>
+<form id="filters" class="inline-form">
+  <label>Device
+    <select id="f-device"><option value="">all</option></select>
+  </label>
+  <label>State
+    <select id="f-state">
+      <option value="">all</option>
+      {% for s in states %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+    </select>
+  </label>
+  <a id="csv-link" class="button" href="/api/events.csv" download>Download CSV</a>
+  <span class="muted small" id="ev-count"></span>
+</form>
+<table class="data">
+  <thead><tr><th>Time</th><th>Device</th><th>Update</th><th>State</th><th>Reason</th><th>Metrics</th></tr></thead>
+  <tbody id="events"><tr class="empty"><td colspan="6">Loading…</td></tr></tbody>
+</table>
+{% endblock %}
+{% block scripts %}<script src="/static/events.js?v={{ v }}"></script>{% endblock %}

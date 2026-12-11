@@ -28,7 +28,7 @@ The single source of truth for how the pieces talk to each other is
 | M4 | Update server + device registry: HTTPS firmware download, admin API, manifest publishing | B | `server/` | done |
 | M5 | ESP32 firmware: Wi-Fi, mTLS MQTT, telemetry, status | A | `firmware/` | later |
 | M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | later |
-| M7 | Dashboard + admin API | B | `server/` | later |
+| M7 | Dashboard + admin API | B | `server/` | done |
 | M8 | Attack tests and measurement experiments | A + B | `tests/attacks/`, `tests/experiments/` | later |
 
 ## Setup (WSL)
@@ -151,7 +151,49 @@ python -m server.cli events --device dev01
 python -m pytest server/tests                         # unit tests + integration (needs the broker)
 ```
 
-**M7 - dashboard:** _placeholder_ - mounts at `GET /` of the admin app on 127.0.0.1:8000.
+**M7 - dashboard:** open **http://127.0.0.1:8000/** while `python -m server` runs (walkthrough below).
+
+| Page | Shows |
+|------|-------|
+| `/` Devices | every device: online dot, firmware, state badge, reason, last temperature, last seen. Click a row for its page |
+| `/devices/<id>` | live state, temperature chart (last 200 readings), update timeline per `update_id` with each step's time and metrics, **Push update** form |
+| `/releases` | releases + upload form (a non-increasing version shows the server's 409 message) |
+| `/events` | raw status log with device/state filters and **Download CSV** (`/api/events.csv`) for the report |
+
+Badges: green = online/updated, blue = in progress, red = rejected/failed, orange = rolled_back,
+grey = offline. The top-right light is green when the server is connected to the broker
+(`GET /api/health`). Pages poll the API every 2 s; Chart.js is vendored, so it works on the
+hotspot without internet. `python -m pytest server/tests/test_dashboard.py` tests it.
+
+## Demo walkthrough
+
+Three terminals in the repo root (Ubuntu, `source .venv/bin/activate` in each):
+
+```bash
+docker compose up -d                                   # 1: broker (already running after a reboot)
+PUBLIC_HOST=127.0.0.1 python -m server                 # 1: server + dashboard
+python -m simulator --id dev01 --version 1             # 2: first device
+python -m simulator --id dev02 --version 1             # 3: second device
+```
+
+Open **http://127.0.0.1:8000/** (a browser on Windows works too) and show:
+
+1. **Devices:** dev01 and dev02 online at v1, temperatures updating, green light top right.
+2. **Releases:** upload two firmware files as v1 and v2 (any file works with the simulator,
+   e.g. `head -c 300000 /dev/urandom > v1.bin`). Upload v2 again: the page shows
+   *"version must be greater than the latest release (2)"* - the server refuses non-increasing versions.
+3. **Device dev01 -> Push update v2:** the timeline fills in live:
+   downloading -> verifying -> installing -> rebooting -> **updated**, with times and metrics
+   (verify / download / total ms, bytes). The header now says v2. dev02 is untouched.
+4. **Push v1 to dev01 (downgrade):** a red card, **rejected - downgrade**, still v2.
+5. **Rollback:** stop dev01 (Ctrl+C), start it again with `--fail-selftest`, upload v3 and push
+   it: installing -> rebooting -> an orange **rolled_back - selftest_failed**, still v2.
+6. **Events:** filter by device/state, then **Download CSV** - the log the experiments use.
+7. **Broker down (optional):** `docker compose stop broker` -> the light turns red and devices
+   go offline; `docker compose start broker` -> everything reconnects by itself within ~30 s
+   (paho's reconnect back-off).
+
+To start the demo from scratch: stop everything, then `rm -rf server/data simulator/state`.
 
 **M5 / M6 - firmware:** _placeholder_ - `pio run -t upload` inside `firmware/`.
 
@@ -165,7 +207,7 @@ otacommon/     shared Python package (models, signing, checks, topics) + tests
 tools/         helper scripts (gen_test_vectors.py, write_env.sh)
 pki/           openssl scripts; pki/out/ holds keys and is gitignored
 broker/        Mosquitto config + ACL (docker-compose.yml at the root)
-server/        update server + device registry (python -m server); dashboard later
+server/        update server + device registry (python -m server); dashboard in server/web/
 simulator/     Python fake device (python -m simulator)
 firmware/      ESP32-S3 firmware, PlatformIO + ESP-IDF (later)
 tests/attacks/ tests/experiments/   (later)

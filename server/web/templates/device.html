@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ device_id }}{% endblock %}
+{% block main %}
+<div id="device-page" data-device-id="{{ device_id }}">
+  <div class="device-head">
+    <h1><a class="back" href="/">Devices</a> / <span>{{ device_id }}</span></h1>
+    <div class="facts">
+      <span class="badge {{ badge(device.state) if device else 'grey' }}" id="d-state">{{ device.state if device else "never seen" }}</span>
+      <span id="d-reason" class="reason">{{ (device.reason or "") if device else "" }}</span>
+      <span class="fact"><span class="dot {{ 'green' if device and device.online else 'grey' }}" id="d-dot"></span><span id="d-online">{{ "online" if device and device.online else "offline" }}</span></span>
+      <span class="fact">firmware <strong id="d-version">v{{ device.fw_version if device and device.fw_version is not none else "?" }}</strong></span>
+      <span class="fact">temp <strong id="d-temp">{{ "%.1f °C" % device.last_temp_c if device and device.last_temp_c is not none else "–" }}</strong></span>
+      <span class="fact muted">last seen <span id="d-seen">…</span></span>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Temperature <span class="muted small">(last 200 readings)</span></h2>
+      <div class="chart-box"><canvas id="temp-chart"></canvas></div>
+      <p class="muted small" id="chart-empty">No telemetry yet.</p>
+    </section>
+
+    <section class="card">
+      <h2>Push update</h2>
+      <form id="push-form" class="inline-form">
+        <label>Release
+          <select id="push-version" required></select>
+        </label>
+        <button type="submit">Push to {{ device_id }}</button>
+      </form>
+      <p id="push-msg" class="msg"></p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Update timeline</h2>
+    <div id="timeline"><p class="muted">No updates yet.</p></div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/vendor/chart.umd.min.js?v={{ v }}"></script>
+<script src="/static/device.js?v={{ v }}"></script>
+{% endblock %}

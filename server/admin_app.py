@@ -1,27 +1,31 @@
 """Admin API on 127.0.0.1:ADMIN_PORT (default 8000). Plain HTTP, local only.
 
-GET / is left free for the dashboard (M7).
+The dashboard (M7, dashboard.py) is mounted at / and only reads this API.
 
 All manifests are built, signed and hashed with otacommon. The two
 "override" fields on POST /api/push exist ONLY for the attack scripts (M8);
 normal pushes never use them.
 """
 
+import csv
+import io
 import json
 import os
 import shutil
 import sqlite3
 import threading
 import uuid
+from datetime import datetime, timezone
 from typing import Optional, Protocol
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Response, UploadFile
 from pydantic import BaseModel
 
 from otacommon import Manifest, is_valid_device_id, load_private_key, sha256_file, sign_manifest
 from otacommon.topics import ota_topic
 
 from .config import Config
+from .dashboard import add_dashboard
 from .db import Database
 from .mqtt_registry import PublishError
 
@@ -156,11 +160,65 @@ def create_admin_app(cfg: Config, db: Database, publisher: Publisher) -> FastAPI
     def list_events(
         device_id: Optional[str] = None,
         update_id: Optional[str] = None,
+        state: Optional[str] = None,
         limit: int = Query(1000, ge=1, le=100000),
     ):
-        return db.events(device_id=device_id, update_id=update_id, limit=limit)
+        return db.events(device_id=device_id, update_id=update_id, state=state, limit=limit)
 
+    @app.get("/api/events.csv")
+    def events_csv(
+        device_id: Optional[str] = None,
+        update_id: Optional[str] = None,
+        state: Optional[str] = None,
+        limit: int = Query(100000, ge=1, le=1000000),
+    ):
+        """The event log as CSV for the report (newest first, same filters as /api/events)."""
+        rows = db.events(device_id=device_id, update_id=update_id, state=state, limit=limit)
+        return Response(
+            _events_csv(rows),
+            media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="events.csv"'},
+        )
+
+    @app.get("/api/pushes")
+    def list_pushes(device_id: Optional[str] = None, limit: int = Query(200, ge=1, le=10000)):
+        """Published manifests, newest first. With device_id: pushes to it and to "*"."""
+        return db.pushes(device_id=device_id, limit=limit)
+
+    @app.get("/api/health")
+    def health():
+        """For the dashboard's status light: is the server up, is it connected to the broker?"""
+        connected = getattr(publisher, "connected", None)
+        mqtt_ok = connected.is_set() if hasattr(connected, "is_set") else None  # None: no real MQTT client
+        return {"server": "ok", "mqtt_connected": mqtt_ok, **db.counts()}
+
+    add_dashboard(app, db)  # pages at /, /devices/{id}, /releases, /events (M7)
     return app
+
+
+CSV_COLUMNS = ("ts", "time_utc", "device_id", "update_id", "state", "reason",
+               "verify_ms", "download_ms", "total_ms", "bytes")
+
+
+def _csv_cell(value):
+    """Device data could be hostile: stop spreadsheets from running "=..." as a formula."""
+    if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
+def _events_csv(rows) -> str:
+    out = io.StringIO()
+    w = csv.writer(out)
+    w.writerow(CSV_COLUMNS)
+    for r in rows:
+        m = r.get("metrics") or {}
+        when = datetime.fromtimestamp(r["ts"], timezone.utc).isoformat(timespec="milliseconds")
+        w.writerow([_csv_cell(v) for v in (
+            f"{r['ts']:.3f}", when, r["device_id"], r["update_id"], r["state"], r["reason"],
+            m.get("verify_ms"), m.get("download_ms"), m.get("total_ms"), m.get("bytes"),
+        )])
+    return out.getvalue()
 
 
 def _apply_override(manifest: Manifest, override: dict, signing_key):

@@ -203,5 +203,7 @@ def test_device_and_event_endpoints(admin, db):
     assert [e["state"] for e in by_update] == ["downloading"]
 
 
-def test_dashboard_root_is_free(admin):
-    assert admin.get("/").status_code == 404
+def test_dashboard_is_mounted_at_root(admin):
+    # GET / used to be kept free for M7; the dashboard now lives there (see test_dashboard.py).
+    r = admin.get("/")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")

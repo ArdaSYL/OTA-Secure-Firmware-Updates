@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Releases{% endblock %}
+{% block main %}
+<h1>Releases</h1>
+<section class="card">
+  <h2>Upload a release</h2>
+  <form id="upload-form" class="inline-form" enctype="multipart/form-data">
+    <label>Firmware file <input type="file" name="file" required></label>
+    <label>Version <input type="number" name="version" id="up-version" min="0" step="1" required></label>
+    <label class="grow">Note <input type="text" name="note" maxlength="200" placeholder="what changed"></label>
+    <button type="submit">Upload</button>
+  </form>
+  <p id="upload-msg" class="msg"></p>
+</section>
+<table class="data">
+  <thead><tr><th>Version</th><th>Size</th><th>SHA-256</th><th>Created</th><th>Note</th></tr></thead>
+  <tbody id="releases"><tr class="empty"><td colspan="5">Loading…</td></tr></tbody>
+</table>
+{% endblock %}
+{% block scripts %}<script src="/static/releases.js?v={{ v }}"></script>{% endblock %}

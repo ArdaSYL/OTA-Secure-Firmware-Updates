@@ -156,11 +156,16 @@ class Database:
             ),
         )
 
+    # last_temp_c: the newest telemetry value, for the dashboard's device table.
+    _DEVICE_SQL = """SELECT d.*, (SELECT t.temp_c FROM telemetry t WHERE t.id = d.id
+                                  ORDER BY t.ts DESC LIMIT 1) AS last_temp_c
+                     FROM devices d"""
+
     def devices(self) -> list:
-        return [_device(d) for d in self._all("SELECT * FROM devices ORDER BY id")]
+        return [_device(d) for d in self._all(self._DEVICE_SQL + " ORDER BY d.id")]
 
     def device(self, device_id: str) -> Optional[dict]:
-        d = self._one("SELECT * FROM devices WHERE id = ?", (device_id,))
+        d = self._one(self._DEVICE_SQL + " WHERE d.id = ?", (device_id,))
         return _device(d) if d else None
 
     def telemetry(self, device_id: str, limit: int = 100) -> list:
@@ -169,7 +174,8 @@ class Database:
             "SELECT * FROM telemetry WHERE id = ? ORDER BY ts DESC LIMIT ?", (device_id, limit)
         )
 
-    def events(self, device_id: Optional[str] = None, update_id: Optional[str] = None, limit: int = 1000) -> list:
+    def events(self, device_id: Optional[str] = None, update_id: Optional[str] = None, limit: int = 1000,
+               state: Optional[str] = None) -> list:
         """Newest first. Filters are optional."""
         sql, params = "SELECT * FROM events WHERE 1=1", []
         if device_id is not None:
@@ -178,6 +184,9 @@ class Database:
         if update_id is not None:
             sql += " AND update_id = ?"
             params.append(update_id)
+        if state is not None:
+            sql += " AND state = ?"
+            params.append(state)
         sql += " ORDER BY ts DESC LIMIT ?"
         params.append(limit)
         rows = self._all(sql, params)
@@ -198,6 +207,28 @@ class Database:
 
     def push(self, update_id: str) -> Optional[dict]:
         return self._one("SELECT * FROM pushes WHERE update_id = ?", (update_id,))
+
+    def pushes(self, device_id: Optional[str] = None, limit: int = 200) -> list:
+        """Newest first, without the manifest JSON. With device_id: pushes to it or to "*"."""
+        sql, params = "SELECT update_id, ts, device_id, version FROM pushes", []
+        if device_id is not None:
+            sql += " WHERE device_id IN (?, '*')"
+            params.append(device_id)
+        sql += " ORDER BY ts DESC LIMIT ?"
+        params.append(limit)
+        return self._all(sql, params)
+
+    # ---------------------------------------------------------------- health
+
+    def counts(self) -> dict:
+        row = self._one(
+            """SELECT (SELECT COUNT(*) FROM devices) AS devices,
+                      (SELECT COUNT(*) FROM devices WHERE online = 1) AS online,
+                      (SELECT COUNT(*) FROM releases) AS releases,
+                      (SELECT COUNT(*) FROM pushes) AS pushes,
+                      (SELECT COUNT(*) FROM events) AS events"""
+        )
+        return dict(row)
 
 
 def _device(row: dict) -> dict:

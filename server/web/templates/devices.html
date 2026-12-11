@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Devices{% endblock %}
+{% block main %}
+<h1>Devices</h1>
+<table class="data clickable">
+  <thead>
+    <tr><th>Device</th><th>Online</th><th>Firmware</th><th>State</th><th>Reason</th><th>Temp</th><th>Last seen</th></tr>
+  </thead>
+  <tbody id="devices">
+    {% for d in devices %}
+    <tr data-href="/devices/{{ d.id | urlencode }}">
+      <td><a href="/devices/{{ d.id | urlencode }}">{{ d.id }}</a></td>
+      <td><span class="dot {{ 'green' if d.online else 'grey' }}"></span></td>
+      <td>v{{ d.fw_version if d.fw_version is not none else "?" }}</td>
+      <td><span class="badge {{ badge(d.state) }}">{{ d.state or "" }}</span></td>
+      <td>{{ d.reason or "" }}</td>
+      <td>{{ "%.1f °C" % d.last_temp_c if d.last_temp_c is not none else "" }}</td>
+      <td class="muted">…</td>
+    </tr>
+    {% else %}
+    <tr class="empty"><td colspan="7">No devices yet. Start one: <code>python -m simulator --id dev01 --version 1</code></td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endblock %}
+{% block scripts %}<script src="/static/devices.js?v={{ v }}"></script>{% endblock %}
