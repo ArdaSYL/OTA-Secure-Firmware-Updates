@@ -1,0 +1,15 @@
+# 16 MB flash. The bootloader is at 0x0 and this table at 0x8000; empty offsets are
+# filled in by ESP-IDF (app partitions are aligned to 64 KB).
+#
+#   factory  the image flashed over USB (or into QEMU); never overwritten by OTA
+#   ota_0/1  OTA writes the next image into whichever of these is not running
+#   otadata  which slot boots next + its rollback state
+# 10 MB at the end are unused.
+#
+# Name,     Type, SubType, Offset, Size
+nvs,        data, nvs,     ,       0x6000
+otadata,    data, ota,     ,       0x2000
+phy_init,   data, phy,     ,       0x1000
+factory,    app,  factory, ,       2M
+ota_0,      app,  ota_0,   ,       2M
+ota_1,      app,  ota_1,   ,       2M

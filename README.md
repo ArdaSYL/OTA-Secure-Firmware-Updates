@@ -26,7 +26,7 @@ The single source of truth for how the pieces talk to each other is
 | M2 | MQTT broker (Mosquitto, TLS + client certs, ACLs) | B | `broker/`, `docker-compose.yml` | done |
 | M3 | Python fake device (simulator) | B | `simulator/` | done |
 | M4 | Update server + device registry: HTTPS firmware download, admin API, manifest publishing | B | `server/` | done |
-| M5 | ESP32 firmware: Wi-Fi, mTLS MQTT, telemetry, status | A | `firmware/` | later |
+| M5 | ESP32 firmware: skeleton (QEMU + board, network, temperature) done; mTLS MQTT, telemetry, status next | A | `firmware/` | in progress |
 | M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | later |
 | M7 | Dashboard + admin API | B | `server/` | done |
 | M8 | Attack tests and measurement experiments | A + B | `tests/attacks/`, `tests/experiments/` | later |
@@ -195,7 +195,13 @@ Open **http://127.0.0.1:8000/** (a browser on Windows works too) and show:
 
 To start the demo from scratch: stop everything, then `rm -rf server/data simulator/state`.
 
-**M5 / M6 - firmware:** _placeholder_ - `pio run -t upload` inside `firmware/`.
+**M5 / M6 - firmware:** see [firmware/README.md](firmware/README.md). In QEMU (no board needed):
+
+```bash
+firmware/tools/run_qemu.sh          # build, boot; quit with Ctrl-A then X
+```
+
+On the board: `cd firmware && pio run -e esp32s3 -t upload` (Wi-Fi settings in `firmware/secrets.ini`).
 
 **M8 - attacks / experiments:** _placeholder_ - `python -m pytest tests/attacks`.
 
@@ -209,6 +215,6 @@ pki/           openssl scripts; pki/out/ holds keys and is gitignored
 broker/        Mosquitto config + ACL (docker-compose.yml at the root)
 server/        update server + device registry (python -m server); dashboard in server/web/
 simulator/     Python fake device (python -m simulator)
-firmware/      ESP32-S3 firmware, PlatformIO + ESP-IDF (later)
+firmware/      ESP32-S3 firmware, PlatformIO + ESP-IDF; runs in QEMU (firmware/tools/run_qemu.sh)
 tests/attacks/ tests/experiments/   (later)
 ```
