@@ -40,6 +40,18 @@
 #endif
 #endif
 
+#ifndef OTA_OVR_FAULT_MODE
+#if defined(CONFIG_OTA_FAULT_SELFTEST_FAIL)
+#define OTA_OVR_FAULT_MODE "selftest_fail"
+#elif defined(CONFIG_OTA_FAULT_CRASH_ON_BOOT)
+#define OTA_OVR_FAULT_MODE "crash_on_boot"
+#else
+#define OTA_OVR_FAULT_MODE "none"
+#endif
+#endif
+
+const char *devinfo_fault_mode(void) { return OTA_OVR_FAULT_MODE; }
+
 const char *devinfo_device_id(void) { return OTA_OVR_DEVICE_ID; }
 const char *devinfo_model(void) { return CONFIG_OTA_DEVICE_MODEL; }
 int devinfo_fw_version(void) { return OTA_OVR_FW_VERSION; }

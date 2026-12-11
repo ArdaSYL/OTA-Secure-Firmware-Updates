@@ -1,0 +1,3 @@
+# cJSON is not bundled with ESP-IDF 6; it comes from the component registry.
+dependencies:
+  espressif/cjson: "^1.7.19"

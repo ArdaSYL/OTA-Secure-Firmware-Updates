@@ -2,6 +2,8 @@
 pki/out/
 firmware/certs/
 firmware/secrets.ini
+firmware/secrets.ini.*
+!firmware/secrets.ini.example
 firmware/components/devinfo/generated/
 *.key
 *.pem
@@ -25,6 +27,13 @@ firmware/sdkconfig.qemu
 firmware/sdkconfig.old
 firmware/build/
 firmware/dist/
+# ESP-IDF component manager downloads (esp-mqtt, cJSON); dependencies.lock IS committed
+firmware/managed_components/
+firmware/releases/
+firmware/test/managed_components/
+firmware/test/sdkconfig.*
+firmware/test/.pio/
+firmware/test/components/test_vectors/generated/
 __pycache__/
 .pytest_cache/
 .venv/

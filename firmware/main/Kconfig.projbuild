@@ -75,4 +75,23 @@ menu "Secure OTA"
             QEMU does not emulate the temperature sensor; the simulated sensor
             returns 22.0 C plus a small variation.
 
+    choice OTA_FAULT_MODE
+        prompt "Fault injection (test builds only)"
+        default OTA_FAULT_NONE
+        help
+            For the rollback demos (M3). A release built with a fault must
+            roll back to the previous firmware after an OTA. Release builds
+            set it with: tools/build_release.sh <ver> --fault <mode>
+            (env OTA_FAULT_MODE=none|selftest_fail|crash_on_boot wins over this).
+
+        config OTA_FAULT_NONE
+            bool "none"
+
+        config OTA_FAULT_SELFTEST_FAIL
+            bool "selftest_fail: the post-update self-test always fails"
+
+        config OTA_FAULT_CRASH_ON_BOOT
+            bool "crash_on_boot: abort() 3 s after every boot"
+    endchoice
+
 endmenu

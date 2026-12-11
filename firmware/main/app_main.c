@@ -1,19 +1,20 @@
-// Secure OTA firmware, M1 skeleton: boot banner, network up, temperature every 5 s.
-//
-// Later modules plug in at the TODO hooks below:
-//   M2 mqtt_start()      mTLS MQTT link (telemetry, status, ota topics)
-//   M3 ota_agent_init()  manifest check, download, verify, install
-//   M3 selftest_run()    after an update: mark the image valid or roll back
+// Secure OTA firmware: boot banner, network, mutual-TLS MQTT (M2),
+// telemetry every 5 s, secure OTA agent + post-update self-test (M3).
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_event.h"
 #include "esp_log.h"
 #include "esp_netif.h"
+#include "esp_timer.h"
 #include "nvs_flash.h"
 
 #include "devinfo.h"
+#include "mqtt_link.h"
 #include "net.h"
+#include "ota_agent.h"
 #include "sensor.h"
 
 #define TEMP_PERIOD_MS 5000
@@ -31,7 +32,31 @@ static void print_banner(void)
     ESP_LOGI(TAG, " partition %s, state %s", devinfo_running_partition(), devinfo_running_state());
     ESP_LOGI(TAG, " chip      %s", chip);
     ESP_LOGI(TAG, " network   %s, broker %s:%d", net_kind(), devinfo_broker_host(), devinfo_broker_port());
+    ESP_LOGI(TAG, " fault     %s", devinfo_fault_mode());
     ESP_LOGI(TAG, "==============================================");
+    if (strcmp(devinfo_fault_mode(), "none") != 0) {
+        for (int i = 0; i < 3; i++) {
+            ESP_LOGE(TAG, "!!! FAULT INJECTION BUILD: OTA_FAULT_MODE=%s - test image, must roll back !!!",
+                     devinfo_fault_mode());
+        }
+    }
+}
+
+// OTA_FAULT_MODE=crash_on_boot: crash 3 s after boot, before the self-test can
+// pass. The bootloader then rolls back on the next boot.
+static void crash_now(void *arg)
+{
+    ESP_LOGE(TAG, "!!! OTA_FAULT_MODE=crash_on_boot: abort() now !!!");
+    abort();
+}
+
+static void start_crash_timer(void)
+{
+    const esp_timer_create_args_t a = {.callback = crash_now, .name = "fault_crash"};
+    esp_timer_handle_t t;
+    if (esp_timer_create(&a, &t) == ESP_OK) {
+        esp_timer_start_once(t, 3000 * 1000);
+    }
 }
 
 static void init_nvs(void)
@@ -47,32 +72,39 @@ static void init_nvs(void)
 void app_main(void)
 {
     print_banner();
+    if (strcmp(devinfo_fault_mode(), "crash_on_boot") == 0) {
+        start_crash_timer();
+    }
 
     init_nvs();
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-    // TODO(M3): selftest_run() - if this image is "pending verify" after an OTA,
-    // check it within 60 s and mark it valid, or roll back. Until then a fresh
-    // OTA image would roll back on the next reset (rollback is enabled).
-
     net_connect();   // keeps trying in the background if it times out
 
-    // TODO(M2): mqtt_start() - mTLS connection to devinfo_broker_host():8883,
-    // retained "online" status, last will "offline".
-    // TODO(M3): ota_agent_init() - subscribe to devices/<id>/ota and handle manifests.
+    ESP_ERROR_CHECK(ota_agent_init());   // before MQTT, so no manifest is missed
+    mqtt_link_start();   // retries with backoff until the broker answers
 
     sensor_init();
+
+    // After an update: self-test within 60 s -> valid + "updated", or roll back.
+    // After a rollback: report "rolled_back". Runs in its own task.
+    selftest_run();
 
     while (true) {
         float t = 0;
         char ip[16];
         net_ip_str(ip, sizeof(ip));
         if (sensor_read_celsius(&t) == ESP_OK) {
-            ESP_LOGI(TAG, "temp=%.2f C%s  net=%s ip=%s", t,
+            bool mqtt = mqtt_link_is_connected();
+            ESP_LOGI(TAG, "temp=%.2f C%s  net=%s ip=%s mqtt=%s", t,
                      sensor_is_simulated() ? " (sim)" : "",
-                     net_is_up() ? "up" : "down", ip);
-            // TODO(M2): publish telemetry {fw_version, temp_c, uptime_s, ...} on devices/<id>/telemetry
+                     net_is_up() ? "up" : "down", ip, mqtt ? "up" : "down");
+            // Telemetry goes out from here (never from the MQTT event handler);
+            // publish only queues it, so this does not block.
+            if (mqtt) {
+                mqtt_link_publish_telemetry(t);
+            }
         } else {
             ESP_LOGW(TAG, "temperature read failed");
         }
