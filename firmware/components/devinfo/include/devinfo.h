@@ -30,6 +30,9 @@ const char *devinfo_running_partition(void);
 // "pending verify" or "n/a (factory)". Used in the boot banner.
 const char *devinfo_running_state(void);
 
+// Fault injection for rollback tests: "none", "selftest_fail" or "crash_on_boot".
+const char *devinfo_fault_mode(void);
+
 // "ESP32-S3 rev v0.2, 2 cores, 16 MB flash" into buf.
 void devinfo_chip(char *buf, size_t len);
 

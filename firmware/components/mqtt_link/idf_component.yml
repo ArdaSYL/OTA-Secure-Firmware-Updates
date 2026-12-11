@@ -1,0 +1,5 @@
+# ESP-IDF 6 no longer bundles esp-mqtt and cJSON: they come from the
+# Espressif component registry (downloaded into managed_components/ on first build).
+dependencies:
+  espressif/mqtt: "^1.1.0"
+  espressif/cjson: "^1.7.19"

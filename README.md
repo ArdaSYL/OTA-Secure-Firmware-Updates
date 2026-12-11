@@ -26,8 +26,8 @@ The single source of truth for how the pieces talk to each other is
 | M2 | MQTT broker (Mosquitto, TLS + client certs, ACLs) | B | `broker/`, `docker-compose.yml` | done |
 | M3 | Python fake device (simulator) | B | `simulator/` | done |
 | M4 | Update server + device registry: HTTPS firmware download, admin API, manifest publishing | B | `server/` | done |
-| M5 | ESP32 firmware: skeleton (QEMU + board, network, temperature) done; mTLS MQTT, telemetry, status next | A | `firmware/` | in progress |
-| M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | later |
+| M5 | ESP32 firmware: skeleton + mTLS MQTT (telemetry, status, last will, manifests in) | A | `firmware/` | done (QEMU + both boards) |
+| M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | done in QEMU (unit + end-to-end), boards not yet |
 | M7 | Dashboard + admin API | B | `server/` | done |
 | M8 | Attack tests and measurement experiments | A + B | `tests/attacks/`, `tests/experiments/` | later |
 
@@ -198,7 +198,10 @@ To start the demo from scratch: stop everything, then `rm -rf server/data simula
 **M5 / M6 - firmware:** see [firmware/README.md](firmware/README.md). In QEMU (no board needed):
 
 ```bash
-firmware/tools/run_qemu.sh          # build, boot; quit with Ctrl-A then X
+firmware/tools/provision.sh dev01   # copy dev01's certs from pki/out (once)
+firmware/tools/run_qemu.sh          # build, boot; quit with Ctrl-A then X, then Ctrl-C
+firmware/test/run_tests.sh          # M6: manifest checks against docs/test-vectors, in QEMU
+firmware/tools/build_release.sh 2 --upload   # M6: release image; server with PUBLIC_HOST=10.0.2.2 for QEMU
 ```
 
 On the board: `cd firmware && pio run -e esp32s3 -t upload` (Wi-Fi settings in `firmware/secrets.ini`).
