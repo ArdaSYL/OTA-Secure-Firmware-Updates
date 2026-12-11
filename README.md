@@ -24,7 +24,7 @@ The single source of truth for how the pieces talk to each other is
 | M0 | Shared foundation: contract, `otacommon` package, test vectors | A + B | `docs/`, `otacommon/`, `tools/` | done |
 | M1 | PKI: CA, server/svc/device certs, CRL, manifest signing key | B | `pki/` | done |
 | M2 | MQTT broker (Mosquitto, TLS + client certs, ACLs) | B | `broker/`, `docker-compose.yml` | done |
-| M3 | Python fake device (simulator) | B | `simulator/` | later |
+| M3 | Python fake device (simulator) | B | `simulator/` | done |
 | M4 | Update server + device registry: HTTPS firmware download, admin API, manifest publishing | B | `server/` | done |
 | M5 | ESP32 firmware: Wi-Fi, mTLS MQTT, telemetry, status | A | `firmware/` | later |
 | M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | later |
@@ -123,7 +123,19 @@ python -m pytest tests/test_broker.py -m slow   # revocation test: revokes rogue
 docker compose down                   # stop it
 ```
 
-**M3 - simulator:** _placeholder_ - `python -m simulator --id dev01`.
+**M3 - simulator** (details and the device state machine in [simulator/README.md](simulator/README.md))
+
+```bash
+docker compose up -d                                  # broker
+PUBLIC_HOST=127.0.0.1 python -m server                # server, URLs the simulator can reach
+python -m simulator --id dev01 --version 1            # one fake device (Ctrl+C = offline)
+python -m simulator --id dev02 --version 1 --fail-selftest    # every update rolls back
+python -m simulator.run_many --count 5 --make-certs   # dev01..dev05 for load tests
+python -m pytest simulator/tests                      # unit tests; e2e test needs broker + server
+```
+
+Fake flash lives in `simulator/state/<id>/state.json` (gitignored); delete the folder to
+start a device fresh at `--version`.
 
 **Update server + device registry** (details, endpoints and env vars in [server/README.md](server/README.md))
 
@@ -154,7 +166,7 @@ tools/         helper scripts (gen_test_vectors.py, write_env.sh)
 pki/           openssl scripts; pki/out/ holds keys and is gitignored
 broker/        Mosquitto config + ACL (docker-compose.yml at the root)
 server/        update server + device registry (python -m server); dashboard later
-simulator/     Python fake device (later)
+simulator/     Python fake device (python -m simulator)
 firmware/      ESP32-S3 firmware, PlatformIO + ESP-IDF (later)
 tests/attacks/ tests/experiments/   (later)
 ```

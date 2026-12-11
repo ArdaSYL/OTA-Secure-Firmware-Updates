@@ -8,6 +8,7 @@ firmware/certs/
 
 # Runtime data and results
 server/data/
+simulator/state/
 broker/data/
 results/
 
