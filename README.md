@@ -29,7 +29,7 @@ The single source of truth for how the pieces talk to each other is
 | M5 | ESP32 firmware: skeleton + mTLS MQTT (telemetry, status, last will, manifests in) | A | `firmware/` | done (QEMU + both boards) |
 | M6 | ESP32 firmware: OTA (verify manifest, download, install, self-test, rollback) | A | `firmware/` | done in QEMU (unit + end-to-end), boards not yet |
 | M7 | Dashboard + admin API | B | `server/` | done |
-| M8 | Attack tests and measurement experiments | A + B | `tests/attacks/`, `tests/experiments/` | later |
+| M8 | Attack tests and measurement experiments | A + B | `tests/attacks/`, `tests/experiments/` | scripts done (simulator + QEMU), boards not yet |
 
 ## Setup (WSL)
 
@@ -206,7 +206,14 @@ firmware/tools/build_release.sh 2 --upload   # M6: release image; server with PU
 
 On the board: `cd firmware && pio run -e esp32s3 -t upload` (Wi-Fi settings in `firmware/secrets.ini`).
 
-**M8 - attacks / experiments:** _placeholder_ - `python -m pytest tests/attacks`.
+**M8 - attacks / experiments:** see [docs/experiments.md](docs/experiments.md). With the broker and
+`PUBLIC_HOST=127.0.0.1 python -m server` running (best with its own `DATA_DIR`, see there):
+
+```bash
+python tests/attacks/run_all.py              # A1-A10 against a simulator it starts itself
+python tests/experiments/detection_rate.py   # and success_rate, rollback_time, update_time_vs_size, tls_overhead
+python tests/experiments/plot.py             # results/*.csv -> results/plots/
+```
 
 ## Repository layout
 
@@ -219,5 +226,5 @@ broker/        Mosquitto config + ACL (docker-compose.yml at the root)
 server/        update server + device registry (python -m server); dashboard in server/web/
 simulator/     Python fake device (python -m simulator)
 firmware/      ESP32-S3 firmware, PlatformIO + ESP-IDF; runs in QEMU (firmware/tools/run_qemu.sh)
-tests/attacks/ tests/experiments/   (later)
+tests/         attacks/ (A1-A10), experiments/ (measurements + plots), common.py
 ```

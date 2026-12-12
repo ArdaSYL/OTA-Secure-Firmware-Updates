@@ -13,3 +13,18 @@ services:
       # the non-root broker can write to it. Logs go to stdout, not to a file.
       - ./broker/data:/mosquitto/data
     restart: unless-stopped
+
+  # BENCHMARK ONLY, off by default: plain MQTT without TLS or login, to measure
+  # what mutual TLS costs (tests/experiments/tls_overhead.py). A separate broker
+  # with no link to the real one, reachable only from this machine.
+  #   docker compose --profile bench up -d broker-bench
+  #   docker compose --profile bench rm -sf broker-bench
+  broker-bench:
+    image: eclipse-mosquitto:2
+    profiles: ["bench"]
+    user: "${UID:?run tools/write_env.sh first}:${GID:?run tools/write_env.sh first}"
+    ports:
+      - "127.0.0.1:1883:1883"
+    volumes:
+      - ./broker/bench:/mosquitto/config:ro
+    restart: "no"
